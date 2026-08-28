@@ -3623,6 +3623,220 @@ img.lazy.loaded {
   .geno-search-result-meta { font-size: 11px; }
 }
 
+/* 手机端缩进列表视图 */
+.geno-mobile-list {
+  padding: 12px 0;
+}
+
+.geno-mobile-item {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+/* 连接线：左侧竖线 */
+.geno-mobile-item::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--theme-primary);
+  opacity: 0.3;
+}
+
+/* 第一层不显示竖线 */
+.geno-mobile-item[data-depth="0"]::before {
+  display: none;
+}
+
+/* 连接线：横向短线 */
+.geno-mobile-item::after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 12px;
+  height: 2px;
+  background: var(--theme-primary);
+  opacity: 0.3;
+  transform: translateY(-50%);
+}
+
+/* 第一层不显示横线 */
+.geno-mobile-item[data-depth="0"]::after {
+  display: none;
+}
+
+.geno-mobile-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--theme-primary);
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .geno-mobile-card {
+  background: #2a2a2a;
+  border-color: #444;
+  border-left-color: var(--theme-primary);
+}
+
+.geno-mobile-card:hover {
+  background: var(--theme-primary-light);
+  transform: translateX(2px);
+}
+
+[data-theme="dark"] .geno-mobile-card:hover {
+  background: rgba(7, 193, 96, 0.08);
+}
+
+.geno-mobile-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.geno-mobile-gen {
+  font-size: 10px;
+  color: #fff;
+  background: var(--theme-primary);
+  border-radius: 999px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  font-weight: 500;
+  flex-shrink: 0;
+  min-width: 24px;
+  text-align: center;
+}
+
+.geno-mobile-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.geno-mobile-title {
+  font-size: 10px;
+  color: #fff;
+  background: #e53935;
+  border-radius: 4px;
+  padding: 2px 5px;
+  white-space: nowrap;
+  font-weight: 600;
+  flex-shrink: 0;
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.geno-mobile-toggle {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--theme-primary);
+  background: #fff;
+  color: var(--theme-primary);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  margin-left: 6px;
+}
+
+[data-theme="dark"] .geno-mobile-toggle {
+  background: #2a2a2a;
+}
+
+.geno-mobile-toggle:hover {
+  background: var(--theme-primary);
+  color: #fff;
+  transform: scale(1.1);
+}
+
+.geno-mobile-toggle:hover {
+  background: var(--theme-primary);
+  color: #fff;
+  transform: scale(1.1);
+}
+
+/* 分支筛选下拉框 */
+.geno-branch-filter-inline {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.geno-branch-filter {
+  padding: 6px 28px 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 28px;
+}
+
+[data-theme="dark"] .geno-branch-filter {
+  background: #2a2a2a;
+  border-color: #444;
+  color: #e0e0e0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+}
+
+.geno-branch-filter:focus {
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 3px var(--theme-primary-light);
+}
+
+.geno-branch-filter:hover {
+  border-color: var(--theme-primary);
+}
+
+@media (max-width: 640px) {
+  .geno-branch-filter-inline {
+    width: 100%;
+    margin-left: 0;
+    margin-top: 8px;
+  }
+  .geno-branch-filter {
+    width: 100%;
+  }
+}
+
 /* ===== 夜间模式适配 ===== */
 [data-theme="dark"] .geno-search-wrap {
   background: #2a2a2a;

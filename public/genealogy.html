@@ -2,10 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>族谱 - 麦氏乡村</title>
   <meta name="description" content="麦氏乡村族谱——以大树图谱呈现自始祖麦铁杖至当代麦邦杰的二十三代家族传承，SVG动态连接线，点击卡片查看详细信息。">
-  <link rel="stylesheet" href="css/style.css?v=20260823v6">
+  <link rel="stylesheet" href="css/style.css?t=20260828093000">
   <link rel="preload" href="/api/settings" as="fetch" crossorigin="anonymous">
   <script>
     (function() {
@@ -100,19 +103,25 @@
     <section class="page-hero genealogy-hero">
       <p class="page-kicker" id="genealogyKicker">Genealogy</p>
       <h1 id="genealogyTitle">麦氏族谱</h1>
-      <p id="genealogySubtitle">以大树图谱呈现自始祖麦铁杖至当代麦邦杰的二十三代家族传承，始祖居顶，子嗣向下分叉展开，SVG动态绘制连接线，点击卡片查看详细信息。</p>
+      <p id="genealogySubtitle">苏式世系视图呈现自始祖麦铁杖至当代麦邦杰的二十三代家族传承。PC端以大树图谱展示，手机端自动切换为缩进列表，方便浏览全族。点击人物卡片可查看齿录信息。</p>
     </section>
 
     <section class="genealogy-intro" id="genealogyIntro">
       <div class="spinner"></div>
     </section>
 
-    <!-- 统一工具栏：展开/折叠 + 搜索 + 添加 -->
+    <!-- 统一工具栏：展开/折叠 + 分支筛选 + 搜索 + 添加 -->
     <section class="genealogy-toolbar">
       <button class="btn-link genealogy-expand-all" type="button">全部展开</button>
       <button class="btn-link genealogy-collapse-all" type="button">全部折叠</button>
       <button class="btn-link geno-add-btn" type="button" id="genoAddShowBtn">添加族谱人物</button>
       <span class="genealogy-count" id="genealogyCount"></span>
+      <!-- 分支筛选 -->
+      <div class="geno-branch-filter-inline">
+        <select id="genoBranchFilter" class="geno-branch-filter">
+          <option value="">全部分支</option>
+        </select>
+      </div>
       <!-- 搜索框 -->
       <div class="geno-search-inline">
         <svg class="geno-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -375,7 +384,7 @@
     </a>
   </nav>
 
-  <script defer src="js/main.js?v=20260823v5"></script>
+  <script defer src="js/main.js?t=20260828093000"></script>
   <script defer src="js/toolbar.js"></script>
   <script>
     /* 族谱页面搜索与提交 - 独立初始化（确保不依赖 main.js 的执行时序） */

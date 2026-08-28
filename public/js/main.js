@@ -3310,6 +3310,41 @@ function renderGenealogyTree(data) {
     return;
   }
 
+  /* 手机端降级为缩进列表视图 - 多种检测方式确保可靠 */
+  var winW = window.innerWidth || document.documentElement.clientWidth || 0;
+  var isMobile = winW <= 640;
+  
+  // 方式2: matchMedia 检测
+  if (!isMobile && window.matchMedia) {
+    isMobile = window.matchMedia('(max-width: 640px)').matches;
+  }
+  
+  // 方式3: UA 检测（兜底）
+  if (!isMobile && /Mobi|Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+    isMobile = true;
+  }
+  
+  console.log('[族谱] winW=' + winW + ', isMobile=' + isMobile + ', UA=' + navigator.userAgent.substring(0, 80));
+  
+  if (isMobile) {
+    renderMobileGenealogyList(container);
+    
+    // 监听窗口大小变化，横屏/竖屏切换时重新渲染
+    var resizeTimer = null;
+    var onResize = function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        var newW = window.innerWidth || document.documentElement.clientWidth || 0;
+        if (newW > 640) {
+          window.removeEventListener('resize', onResize);
+          renderGenealogyTree({ people: genoPeople });
+        }
+      }, 300);
+    };
+    window.addEventListener('resize', onResize);
+    return;
+  }
+
   var tree = buildGenoTree();
   if (!tree) {
     container.innerHTML = '<div class="empty"><p>族谱数据异常，未找到始祖。</p></div>';
@@ -3317,10 +3352,7 @@ function renderGenealogyTree(data) {
   }
 
   /* 响应式卡片尺寸 */
-  var winW = window.innerWidth || document.documentElement.clientWidth;
-  if (winW <= 640) {
-    genoCardW = 132; genoCardH = 96; genoHGap = 14; genoVGap = 58;
-  } else if (winW <= 1024) {
+  if (winW <= 1024) {
     genoCardW = 150; genoCardH = 100; genoHGap = 20; genoVGap = 64;
   } else {
     genoCardW = 170; genoCardH = 108; genoHGap = 28; genoVGap = 72;
@@ -3383,15 +3415,65 @@ function renderGenealogyTree(data) {
   bindGenoTreeEvents(container);
 }
 
+/* 手机端缩进列表视图（苏式世系降级版） */
+function renderMobileGenealogyList(container) {
+  var tree = buildGenoTree();
+  if (!tree) {
+    container.innerHTML = '<div class="empty"><p>族谱数据异常，未找到始祖。</p></div>';
+    return;
+  }
+
+  var html = '<div class="geno-mobile-list">';
+  html += renderMobileTreeNode(tree, 0);
+  html += '</div>';
+  container.innerHTML = html;
+
+  bindGenoTreeEvents(container);
+}
+
+function renderMobileTreeNode(node, depth) {
+  var person = node.person;
+  var safeName = escapeHTML(person.name || '');
+  var safeTitle = person.title ? escapeHTML(person.title) : '';
+  var gen = person.generation || '';
+  var children = node.children || [];
+  var hasChildren = children.length > 0;
+  var isExpanded = !!genoExpanded[person.id];
+
+  var indent = depth * 24;
+  var html = '<div class="geno-mobile-item" data-depth="' + depth + '" style="margin-left:' + indent + 'px;">';
+  html += '<div class="geno-mobile-card" data-action="detail" data-id="' + escapeHTML(String(person.id)) + '">';
+  html += '<div class="geno-mobile-info">';
+  html += '<span class="geno-mobile-gen">' + escapeHTML(String(gen)) + '</span>';
+  html += '<span class="geno-mobile-name">' + safeName + '</span>';
+  if (safeTitle) html += '<span class="geno-mobile-title">' + safeTitle + '</span>';
+  html += '</div>';
+  if (hasChildren) {
+    html += '<button type="button" class="geno-mobile-toggle" data-action="toggle" data-id="' + escapeHTML(String(person.id)) + '">' + (isExpanded ? '−' : '+') + '</button>';
+  }
+  html += '</div>';
+  html += '</div>';
+
+  if (hasChildren && isExpanded) {
+    for (var i = 0; i < children.length; i++) {
+      html += renderMobileTreeNode(children[i], depth + 1);
+    }
+  }
+
+  return html;
+}
+
 /* 事件绑定 */
 function bindGenoTreeEvents(container) {
   container.addEventListener('click', function (e) {
     var target = e.target.closest('[data-action]');
     if (!target) return;
+    
     var action = target.getAttribute('data-action');
     var id = target.getAttribute('data-id');
 
     if (action === 'toggle') {
+      e.stopPropagation(); // 阻止冒泡，避免触发卡片的 detail 事件
       if (genoExpanded[id]) {
         delete genoExpanded[id];
       } else {
@@ -3399,12 +3481,14 @@ function bindGenoTreeEvents(container) {
       }
       renderGenealogyTree({ people: genoPeople });
     } else if (action === 'detail') {
+      // 如果点击的是 toggle 按钮内部，不触发 detail
+      if (e.target.closest('.geno-mobile-toggle')) return;
       showGenoDetailModal(id);
     }
   });
 }
 
-/* 详情弹窗 */
+/* 详情弹窗（齿录：生卒、配偶、迁徙） */
 function showGenoDetailModal(id) {
   var person = genoPersonMap[id];
   if (!person) return;
@@ -3416,7 +3500,9 @@ function showGenoDetailModal(id) {
   var safeTitle = person.title ? escapeHTML(person.title) : '';
   var safeEra = person.era ? escapeHTML(person.era) : '';
   var safeBirth = person.birthDate ? escapeHTML(person.birthDate) : '不详';
+  var safeDeath = person.deathDate ? escapeHTML(person.deathDate) : '不详';
   var safeSpouse = person.spouse ? escapeHTML(person.spouse) : '不详';
+  var safeMigration = person.migration ? escapeHTML(person.migration) : '不详';
   var safeIntro = person.intro ? escapeHTML(person.intro) : '暂无简介。';
   var gen = person.generation || '';
 
@@ -3434,8 +3520,10 @@ function showGenoDetailModal(id) {
   html += '</div>';
   html += '<div class="geno-modal-info">';
   html += '<div class="geno-modal-row"><span class="label">生辰</span><span class="value">' + safeBirth + '</span></div>';
+  html += '<div class="geno-modal-row"><span class="label">卒日</span><span class="value">' + safeDeath + '</span></div>';
   html += '<div class="geno-modal-row"><span class="label">配偶</span><span class="value">' + safeSpouse + '</span></div>';
   html += '<div class="geno-modal-row"><span class="label">父亲</span><span class="value">' + parentName + '</span></div>';
+  html += '<div class="geno-modal-row"><span class="label">迁徙</span><span class="value">' + safeMigration + '</span></div>';
   html += '</div>';
   html += '<div class="geno-modal-intro">' + safeIntro + '</div>';
 
@@ -3499,6 +3587,9 @@ async function loadGenealogy() {
     if (roots.length) genoExpanded[roots[0].id] = true;
 
     renderGenealogyTree(data);
+
+    /* 初始化分支筛选 */
+    initBranchFilter();
 
     var expandAllBtn = document.querySelector('.genealogy-expand-all');
     var collapseAllBtn = document.querySelector('.genealogy-collapse-all');
@@ -3698,6 +3789,72 @@ function focusGenealogyPerson(id) {
   }, 100);
   /* 显示详情 */
   showGenoDetailModal(id);
+}
+
+/* 初始化分支筛选下拉框 */
+function initBranchFilter() {
+  var select = document.getElementById('genoBranchFilter');
+  if (!select) return;
+
+  /* 找出所有分支起点（generation >= 3 且 parentId 存在的人物） */
+  var branches = [];
+  for (var i = 0; i < genoPeople.length; i++) {
+    var p = genoPeople[i];
+    if (p.generation >= 3 && p.parentId && p.title && p.title.indexOf('支') !== -1) {
+      branches.push(p);
+    }
+  }
+
+  /* 按世代排序 */
+  branches.sort(function (a, b) {
+    return (a.generation || 0) - (b.generation || 0);
+  });
+
+  /* 填充下拉框 */
+  var html = '<option value="">全部分支</option>';
+  for (var j = 0; j < branches.length; j++) {
+    var b = branches[j];
+    html += '<option value="' + escapeHTML(String(b.id)) + '">';
+    html += '第' + escapeHTML(String(b.generation)) + '世 · ' + escapeHTML(b.name);
+    if (b.title) html += ' (' + escapeHTML(b.title) + ')';
+    html += '</option>';
+  }
+  select.innerHTML = html;
+
+  /* 绑定筛选事件 */
+  select.addEventListener('change', function () {
+    var branchId = select.value;
+    if (!branchId) {
+      /* 显示全部 */
+      renderGenealogyTree({ people: genoPeople });
+    } else {
+      /* 筛选指定分支及其后代 */
+      var filtered = filterBranch(branchId);
+      renderGenealogyTree({ people: filtered });
+    }
+  });
+}
+
+/* 筛选指定分支及其所有后代 */
+function filterBranch(branchId) {
+  var result = [];
+  var branchPerson = genoPersonMap[branchId];
+  if (!branchPerson) return genoPeople;
+
+  /* 添加该分支人物 */
+  result.push(branchPerson);
+
+  /* 递归添加所有后代 */
+  function addDescendants(parentId) {
+    var children = genoByParent[parentId] || [];
+    for (var i = 0; i < children.length; i++) {
+      result.push(children[i]);
+      addDescendants(children[i].id);
+    }
+  }
+  addDescendants(branchId);
+
+  return result;
 }
 
 /* ---- 族谱人物提交（用户提交，待审核） ---- */
