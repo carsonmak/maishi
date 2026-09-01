@@ -3284,11 +3284,75 @@ img.lazy.loaded {
   justify-content: center;
   min-width: max-content;
   padding: 0 10px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
 }
 
 /* 画布 */
 .geno-tree-canvas {
   position: relative;
+  transform-origin: 0 0;
+  transition: none;
+}
+
+/* 缩放控件 */
+.geno-zoom-controls {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 100;
+}
+
+.geno-zoom-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--theme-primary);
+  background: #fff;
+  color: var(--theme-primary);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.geno-zoom-btn:hover {
+  background: var(--theme-primary);
+  color: #fff;
+}
+
+[data-theme="dark"] .geno-zoom-btn {
+  background: #2b2b2b;
+}
+
+/* 缩放提示 */
+.geno-zoom-hint {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.geno-zoom-hint.show {
+  opacity: 1;
 }
 
 /* SVG 连接线 */
@@ -3682,7 +3746,6 @@ img.lazy.loaded {
   position: relative;
   z-index: 1;
   min-height: 44px;
-  overflow: hidden;
 }
 
 [data-theme="dark"] .geno-mobile-card {
@@ -3706,7 +3769,6 @@ img.lazy.loaded {
   gap: 6px;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
 }
 
 .geno-mobile-gen {
@@ -3726,9 +3788,8 @@ img.lazy.loaded {
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-all;
   flex: 1;
   min-width: 0;
 }

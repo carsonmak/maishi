@@ -3260,6 +3260,41 @@ function collectVisibleEdges(node, arr) {
   }
 }
 
+/* 限制可见节点数为20，超出时自动折叠最早的节点 */
+var genoLastExpanded = null; // 记录最后展开的节点，避免被立即折叠
+var genoShowAll = false; // 是否显示所有节点（全部展开时启用）
+
+function enforceVisibleLimit(tree, maxNodes) {
+  // 如果启用了"全部展开"模式，则不限制节点数
+  if (genoShowAll) return;
+  
+  var nodes = [];
+  collectVisibleNodes(tree, nodes);
+  if (nodes.length <= maxNodes) return;
+  
+  // 按世代+插入顺序排序，最早的节点排在前面
+  var sorted = nodes.slice().sort(function (a, b) {
+    var ga = a.person.generation || 0;
+    var gb = b.person.generation || 0;
+    if (ga !== gb) return ga - gb;
+    return (a.person.id || 0) - (b.person.id || 0);
+  });
+  
+  // 折叠最早的节点直到只剩 maxNodes，但保护最后展开的节点
+  var toRemove = sorted.length - maxNodes;
+  var removed = 0;
+  for (var i = 0; i < sorted.length && removed < toRemove; i++) {
+    var node = sorted[i];
+    // 跳过最后展开的节点
+    if (genoLastExpanded && node.person.id === genoLastExpanded) continue;
+    // 只折叠有子节点且已展开的
+    if (node.children && node.children.length && genoExpanded[node.person.id]) {
+      delete genoExpanded[node.person.id];
+      removed++;
+    }
+  }
+}
+
 /* 渲染单张卡片 */
 function renderGenoCard(person) {
   var safeName = escapeHTML(person.name || '');
@@ -3310,41 +3345,6 @@ function renderGenealogyTree(data) {
     return;
   }
 
-  /* 手机端降级为缩进列表视图 - 多种检测方式确保可靠 */
-  var winW = window.innerWidth || document.documentElement.clientWidth || 0;
-  var isMobile = winW <= 640;
-  
-  // 方式2: matchMedia 检测
-  if (!isMobile && window.matchMedia) {
-    isMobile = window.matchMedia('(max-width: 640px)').matches;
-  }
-  
-  // 方式3: UA 检测（兜底）
-  if (!isMobile && /Mobi|Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
-    isMobile = true;
-  }
-  
-  console.log('[族谱] winW=' + winW + ', isMobile=' + isMobile + ', UA=' + navigator.userAgent.substring(0, 80));
-  
-  if (isMobile) {
-    renderMobileGenealogyList(container);
-    
-    // 监听窗口大小变化，横屏/竖屏切换时重新渲染
-    var resizeTimer = null;
-    var onResize = function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        var newW = window.innerWidth || document.documentElement.clientWidth || 0;
-        if (newW > 640) {
-          window.removeEventListener('resize', onResize);
-          renderGenealogyTree({ people: genoPeople });
-        }
-      }, 300);
-    };
-    window.addEventListener('resize', onResize);
-    return;
-  }
-
   var tree = buildGenoTree();
   if (!tree) {
     container.innerHTML = '<div class="empty"><p>族谱数据异常，未找到始祖。</p></div>';
@@ -3352,11 +3352,17 @@ function renderGenealogyTree(data) {
   }
 
   /* 响应式卡片尺寸 */
-  if (winW <= 1024) {
+  var winW = window.innerWidth || document.documentElement.clientWidth || 0;
+  if (winW <= 640) {
+    genoCardW = 120; genoCardH = 80; genoHGap = 16; genoVGap = 50;
+  } else if (winW <= 1024) {
     genoCardW = 150; genoCardH = 100; genoHGap = 20; genoVGap = 64;
   } else {
     genoCardW = 170; genoCardH = 108; genoHGap = 28; genoVGap = 72;
   }
+
+  /* 限制可见节点数为20（所有设备） */
+  enforceVisibleLimit(tree, 20);
 
   calcSubtreeWidth(tree);
   assignGenoPositions(tree, tree._w / 2, 0);
@@ -3393,8 +3399,8 @@ function renderGenealogyTree(data) {
     svgPaths += '<path d="' + d + '" class="geno-tree-line" />';
   }
 
-  var html = '<div class="geno-tree-scroll">';
-  html += '<div class="geno-tree-canvas" style="width:' + totalW + 'px;height:' + totalH + 'px;position:relative;">';
+  var html = '<div class="geno-tree-scroll" id="genoTreeScroll">';
+  html += '<div class="geno-tree-canvas" id="genoTreeCanvas" style="width:' + totalW + 'px;height:' + totalH + 'px;position:relative;">';
   html += '<svg class="geno-tree-svg" width="' + svgW + '" height="' + svgH + '" style="position:absolute;left:0;top:0;pointer-events:none;">';
   html += svgPaths;
   html += '</svg>';
@@ -3410,9 +3416,152 @@ function renderGenealogyTree(data) {
 
   html += '</div>';
   html += '</div>';
+  // 缩放控件
+  html += '<div class="geno-zoom-controls" id="genoZoomControls">';
+  html += '<button class="geno-zoom-btn" id="genoZoomIn" title="放大">+</button>';
+  html += '<button class="geno-zoom-btn" id="genoZoomOut" title="缩小">−</button>';
+  html += '<button class="geno-zoom-btn" id="genoZoomReset" title="重置" style="font-size:14px;">⟲</button>';
+  html += '</div>';
+  html += '<div class="geno-zoom-hint" id="genoZoomHint"></div>';
   container.innerHTML = html;
 
   bindGenoTreeEvents(container);
+  initGenoZoom();
+}
+
+/* 缩放平移功能 */
+var genoZoomScale = 1;
+var genoZoomPanX = 0;
+var genoZoomPanY = 0;
+var genoZoomDragging = false;
+var genoZoomDragStartX = 0;
+var genoZoomDragStartY = 0;
+var genoZoomHintTimer = null;
+
+function initGenoZoom() {
+  var canvas = document.getElementById('genoTreeCanvas');
+  var scroll = document.getElementById('genoTreeScroll');
+  if (!canvas || !scroll) return;
+
+  var zoomInBtn = document.getElementById('genoZoomIn');
+  var zoomOutBtn = document.getElementById('genoZoomOut');
+  var zoomResetBtn = document.getElementById('genoZoomReset');
+
+  function applyTransform() {
+    canvas.style.transform = 'translate(' + genoZoomPanX + 'px,' + genoZoomPanY + 'px) scale(' + genoZoomScale + ')';
+  }
+
+  function showHint(text) {
+    var hint = document.getElementById('genoZoomHint');
+    if (hint) {
+      hint.textContent = text;
+      hint.classList.add('show');
+      clearTimeout(genoZoomHintTimer);
+      genoZoomHintTimer = setTimeout(function() { hint.classList.remove('show'); }, 1500);
+    }
+  }
+
+  function zoomTo(scale, cx, cy) {
+    var oldScale = genoZoomScale;
+    genoZoomScale = Math.max(0.1, Math.min(5, scale));
+    if (cx !== undefined && cy !== undefined) {
+      genoZoomPanX = cx - (cx - genoZoomPanX) * (genoZoomScale / oldScale);
+      genoZoomPanY = cy - (cy - genoZoomPanY) * (genoZoomScale / oldScale);
+    }
+    applyTransform();
+    showHint(Math.round(genoZoomScale * 100) + '%');
+  }
+
+  if (zoomInBtn) zoomInBtn.addEventListener('click', function() { zoomTo(genoZoomScale * 1.3); });
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', function() { zoomTo(genoZoomScale / 1.3); });
+  if (zoomResetBtn) zoomResetBtn.addEventListener('click', function() {
+    genoZoomScale = 1; genoZoomPanX = 0; genoZoomPanY = 0;
+    applyTransform();
+    showHint('100%');
+  });
+
+  // 鼠标滚轮缩放
+  scroll.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var rect = scroll.getBoundingClientRect();
+    var cx = e.clientX - rect.left;
+    var cy = e.clientY - rect.top;
+    var delta = e.deltaY > 0 ? 0.9 : 1.1;
+    zoomTo(genoZoomScale * delta, cx, cy);
+  }, { passive: false });
+
+  // 鼠标拖拽平移
+  scroll.addEventListener('mousedown', function(e) {
+    if (e.target.closest('.geno-tree-card') || e.target.closest('.geno-zoom-controls') || e.target.closest('.geno-zoom-btn')) return;
+    genoZoomDragging = true;
+    genoZoomDragStartX = e.clientX - genoZoomPanX;
+    genoZoomDragStartY = e.clientY - genoZoomPanY;
+    scroll.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!genoZoomDragging) return;
+    genoZoomPanX = e.clientX - genoZoomDragStartX;
+    genoZoomPanY = e.clientY - genoZoomDragStartY;
+    applyTransform();
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (genoZoomDragging) {
+      genoZoomDragging = false;
+      scroll.style.cursor = 'grab';
+    }
+  });
+
+  // 触摸支持
+  var lastTouchDist = 0;
+  var lastTouchCenter = null;
+
+  scroll.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) {
+      genoZoomDragging = true;
+      genoZoomDragStartX = e.touches[0].clientX - genoZoomPanX;
+      genoZoomDragStartY = e.touches[0].clientY - genoZoomPanY;
+    } else if (e.touches.length === 2) {
+      genoZoomDragging = false;
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      lastTouchDist = Math.sqrt(dx * dx + dy * dy);
+      lastTouchCenter = {
+        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+      };
+    }
+  }, { passive: true });
+
+  scroll.addEventListener('touchmove', function(e) {
+    if (e.touches.length === 1 && genoZoomDragging) {
+      genoZoomPanX = e.touches[0].clientX - genoZoomDragStartX;
+      genoZoomPanY = e.touches[0].clientY - genoZoomDragStartY;
+      applyTransform();
+    } else if (e.touches.length === 2) {
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (lastTouchDist > 0) {
+        var rect = scroll.getBoundingClientRect();
+        var cx = lastTouchCenter.x - rect.left;
+        var cy = lastTouchCenter.y - rect.top;
+        zoomTo(genoZoomScale * (dist / lastTouchDist), cx, cy);
+      }
+      lastTouchDist = dist;
+    }
+  }, { passive: true });
+
+  scroll.addEventListener('touchend', function() {
+    genoZoomDragging = false;
+    lastTouchDist = 0;
+    lastTouchCenter = null;
+  });
+
+  scroll.style.cursor = 'grab';
+  applyTransform();
 }
 
 /* 手机端缩进列表视图（苏式世系降级版） */
@@ -3474,10 +3623,13 @@ function bindGenoTreeEvents(container) {
 
     if (action === 'toggle') {
       e.stopPropagation(); // 阻止冒泡，避免触发卡片的 detail 事件
-      if (genoExpanded[id]) {
+      var wasExpanded = !!genoExpanded[id];
+      if (wasExpanded) {
         delete genoExpanded[id];
+        genoLastExpanded = null;
       } else {
         genoExpanded[id] = true;
+        genoLastExpanded = id;
       }
       renderGenealogyTree({ people: genoPeople });
     } else if (action === 'detail') {
@@ -3534,6 +3686,8 @@ function showGenoDetailModal(id) {
 /* 全部展开 / 折叠 */
 function expandAllGenealogy(expand) {
   if (expand) {
+    // 全部展开：启用"显示所有"模式，绕过 20 节点限制
+    genoShowAll = true;
     for (var i = 0; i < genoPeople.length; i++) {
       var p = genoPeople[i];
       var kids = genoByParent[p.id];
@@ -3542,6 +3696,8 @@ function expandAllGenealogy(expand) {
       }
     }
   } else {
+    // 全部折叠：关闭"显示所有"模式，恢复 20 节点限制
+    genoShowAll = false;
     genoExpanded = {};
     /* 折叠时保留始祖展开 */
     var roots = genoByParent['__root__'] || [];
@@ -4106,7 +4262,15 @@ function initGenealogyPasswordGate() {
    页面初始化入口
    ---------------------------- */
 
-document.addEventListener('DOMContentLoaded', function () {
+function onDomReady(fn) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fn);
+  } else {
+    fn();
+  }
+}
+
+onDomReady(function () {
   // 加载站点 Logo / 名称
   initSiteSettings();
 
@@ -4149,7 +4313,17 @@ document.addEventListener('DOMContentLoaded', function () {
     // 独立初始化搜索和提交功能（不依赖 loadGenealogy 的异步结果）
     initGenealogySearch();
     initGenealogySubmit();
-    loadGenealogy();
+    // 只有在密码门未启用或已验证时才加载族谱
+    var genoGate = document.getElementById('genoGate');
+    var genoVerified = sessionStorage.getItem('genoVerified') === 'true';
+    var isAdmin = localStorage.getItem('frontRole') === 'admin' && localStorage.getItem('frontToken');
+    if (!genoGate || genoGate.style.display === 'none' || genoVerified || isAdmin) {
+      try {
+        loadGenealogy();
+      } catch (err) {
+        console.error('[族谱] 加载失败:', err);
+      }
+    }
   } else if (document.getElementById('aboutPage')) {
     // 关于页
     loadAboutPage();

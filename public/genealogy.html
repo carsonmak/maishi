@@ -7,8 +7,36 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>族谱 - 麦氏乡村</title>
+  <script>
+    // 强制清除所有缓存并重新加载
+    (function() {
+      var v = '20260831v9';
+      var stored = sessionStorage.getItem('genoVersion');
+      console.log('[缓存检查] stored=' + stored + ', current=' + v);
+      if (stored !== v) {
+        sessionStorage.setItem('genoVersion', v);
+        // 清除所有缓存
+        if (caches && caches.keys) {
+          caches.keys().then(function(names) {
+            names.forEach(function(n) { caches.delete(n); });
+            console.log('[缓存清除] 已清除 ' + names.length + ' 个缓存');
+          });
+        }
+        // 注销所有 service worker
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function(registrations) {
+            registrations.forEach(function(reg) { reg.unregister(); });
+            console.log('[Service Worker] 已注销 ' + registrations.length + ' 个');
+          });
+        }
+        // 强制硬刷新
+        console.log('[缓存刷新] 强制重新加载...');
+        location.reload(true);
+      }
+    })();
+  </script>
   <meta name="description" content="麦氏乡村族谱——以大树图谱呈现自始祖麦铁杖至当代麦邦杰的二十三代家族传承，SVG动态连接线，点击卡片查看详细信息。">
-  <link rel="stylesheet" href="css/style.css?t=20260828093000">
+  <link rel="stylesheet" href="css/style.css?t=20260831v9">
   <link rel="preload" href="/api/settings" as="fetch" crossorigin="anonymous">
   <script>
     (function() {
@@ -139,7 +167,7 @@
     <section class="genealogy-pyramid" id="genealogyPyramid">
       <div class="loading"><div class="spinner"></div><p>正在加载族谱...</p></div>
     </section>
-    <p class="geno-scroll-hint">← 左右滑动查看完整族谱 →</p>
+    <p class="geno-scroll-hint">← 左右滑动查看完整族谱 · 双指缩放查看细节 →</p>
 
     <!-- 用户提交族谱人物（需登录，提交后待管理员审核） -->
     <section class="genealogy-submit-section" id="genealogySubmitSection" style="display:none">
@@ -384,7 +412,7 @@
     </a>
   </nav>
 
-  <script defer src="js/main.js?t=20260828093000"></script>
+  <script src="js/main.js?t=20260831v9"></script>
   <script defer src="js/toolbar.js"></script>
   <script>
     /* 族谱页面搜索与提交 - 独立初始化（确保不依赖 main.js 的执行时序） */
