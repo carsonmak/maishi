@@ -88,8 +88,8 @@ function defaultDB() {
     posts: [
       {
         id: '1',
-        title: '欢迎使用CARSON博客系统',
-        summary: '一个简洁优雅的博客系统，灵感来源于微信的经典设计语言。',
+        title: '欢迎使用麦氏乡村网站',
+        summary: '麦氏乡村——记录麦氏家族族谱传承、乡村风貌与乡亲故事。',
         content: '<p>这是一个采用微信设计风格的博客系统。</p><h2>主要特性</h2><ul><li>简洁清新的界面设计</li><li>完整的后台管理系统</li><li>文章的增删改查</li><li>分类与标签管理</li><li>响应式布局，适配移动端</li></ul><p>Cloudflare 版本使用 D1 保存数据，R2 保存上传图片，管理员账号密码由部署环境变量设置。</p>',
         cover: '',
         author: 'Admin',
@@ -111,13 +111,13 @@ function defaultDB() {
     users: [],
     comments: [],
     settings: {
-      siteName: 'CARSON',
-      description: 'CARSON 的个人博客，记录文章、朋友与留言反馈。',
+      siteName: '麦氏乡村',
+      description: '麦氏乡村——记录麦氏家族族谱传承、乡村风貌与乡亲故事。',
       logo: '',
       footerText: '',
       navLinks: [
-        { name: '首页', url: 'index.html', visible: true },
-        { name: '文章', url: 'articles.html', visible: true },
+        { name: '主页', url: 'index.html', visible: true },
+        { name: '族谱', url: 'genealogy.html', visible: true },
         { name: '朋友们', url: 'friends.html', visible: true },
         { name: '关于', url: 'about.html', visible: true }
       ],
@@ -149,14 +149,14 @@ function migrateDB(db) {
   db.likes = Array.isArray(db.likes) ? db.likes : [];
   db.favorites = Array.isArray(db.favorites) ? db.favorites : [];
   db.settings = db.settings || {};
-  db.settings.siteName = db.settings.siteName || 'CARSON';
-  db.settings.description = db.settings.description || 'CARSON 的个人博客，记录文章、朋友与留言反馈。';
+  db.settings.siteName = db.settings.siteName || '麦氏乡村';
+  db.settings.description = db.settings.description || '麦氏乡村——记录麦氏家族族谱传承、乡村风貌与乡亲故事。';
   db.settings.logo = db.settings.logo || '';
   db.settings.footerText = db.settings.footerText || '';
   if (!Array.isArray(db.settings.navLinks)) {
     db.settings.navLinks = [
-      { name: '首页', url: 'index.html', visible: true },
-      { name: '文章', url: 'articles.html', visible: true },
+      { name: '主页', url: 'index.html', visible: true },
+      { name: '族谱', url: 'genealogy.html', visible: true },
       { name: '朋友们', url: 'friends.html', visible: true },
       { name: '关于', url: 'about.html', visible: true }
     ];
@@ -166,9 +166,9 @@ function migrateDB(db) {
   if (db.settings.tempAccessKey === undefined) db.settings.tempAccessKey = '';
   db.settings.about = db.settings.about || {
     kicker: 'About',
-    title: '关于本站',
-    summary: '',
-    content: ''
+    title: '关于麦氏乡村',
+    summary: '麦氏乡村网站展示——记录麦氏家族族谱传承、乡村风貌与乡亲故事。',
+    content: '<section class="about-card"><h2>麦氏乡村</h2><p>麦氏乡村网站展示是一处记录麦氏家族族谱传承、乡村风貌与乡亲故事的平台。</p></section><section class="about-card"><h2>族谱传承</h2><ul><li>始祖麦铁杖，隋代名将，谥号"烈"，开基立业。</li><li>历经九世传承，昭穆有序，支派分明。</li></ul><a class="btn-primary" href="genealogy.html">查看族谱</a></section><section class="about-card"><h2>联系方式</h2><p>邮箱：maishi@family.com</p><p>微信：maishi-family</p><p>地址：广东麦氏乡村</p></section><section class="about-card"><h2>赞助支持</h2><p>麦氏乡村网站由家族成员共同维护，欢迎赞助支持，您的支持将用于服务器运营与族谱资料整理。赞助码：MAISHI2026</p></section>'
   };
   db.settings.commentSettings = normalizeCommentSettings(db.settings.commentSettings || {});
   db.posts = db.posts.map(post => ({
@@ -785,8 +785,8 @@ async function handleMetaSettings(request, env, path, method) {
   if (path === '/api/settings' && method === 'GET') {
     const db = await loadDB(env);
     return json({
-      siteName: db.settings.siteName || 'CARSON',
-      siteSubtitle: db.settings.siteSubtitle || '简洁优雅的博客系统',
+      siteName: db.settings.siteName || '麦氏乡村',
+      siteSubtitle: db.settings.siteSubtitle || '记录麦氏家族族谱传承、乡村风貌与乡亲故事',
       description: db.settings.description || '',
       logo: db.settings.logo || '',
       footerText: db.settings.footerText || '',
@@ -855,7 +855,7 @@ async function handleMetaSettings(request, env, path, method) {
 
     db.settings = {
       ...db.settings,
-      siteName: formString(form, 'siteName', db.settings.siteName || 'CARSON').trim() || 'CARSON',
+      siteName: formString(form, 'siteName', db.settings.siteName || '麦氏乡村').trim() || '麦氏乡村',
       siteSubtitle: formString(form, 'siteSubtitle', '').trim(),
       description: formString(form, 'description', '').trim(),
       footerText: formString(form, 'footerText', '').trim(),
@@ -1691,15 +1691,29 @@ function deleteGenealogyPerson(db, personId) {
 
 // 族谱 API
 async function handleGenealogy(request, env, path, method, url) {
+  // 匹配 /api/admin/genealogy/:id（但不能匹配 /api/admin/genealogy/xxx/yyy）
   const adminPersonMatch = path.match(/^\/api\/admin\/genealogy\/([^/]+)$/);
-  const passwordRequestMatch = path.match(/^\/api\/admin\/genealogy\/password-requests\/([^/]+)$/);
+  // 匹配 /api/admin/genealogy/:id/review
+  const reviewMatch = path.match(/^\/api\/admin\/genealogy\/([^/]+)\/review$/);
+  // 匹配 /api/admin/genealogy-password-requests/:id
+  const passwordRequestMatch = path.match(/^\/api\/admin\/genealogy-password-requests\/([^/]+)$/);
 
   // ===== 前台 API =====
 
   // 获取已审核通过的族谱人物列表 + 简介设置
   if (path === '/api/genealogy' && method === 'GET') {
     const db = await loadDB(env);
-    const people = db.genealogy.filter(p => !p.reviewStatus || p.reviewStatus === 'approved');
+    const people = db.genealogy.filter(p => !p.reviewStatus || p.reviewStatus === 'approved').map(p => ({
+      id: p.id,
+      name: p.name,
+      generation: p.generation,
+      parentId: p.parentId || null,
+      spouse: p.spouse || '',
+      birthDate: p.birthDate || '',
+      title: p.title || '',
+      era: p.era || '',
+      intro: p.intro || ''
+    }));
     return json({
       people,
       intro: db.settings.genealogyIntro || '',
@@ -1716,50 +1730,61 @@ async function handleGenealogy(request, env, path, method, url) {
     const body = await readJSON(request);
     const password = String(body.password || '');
     const storedPassword = db.settings.genealogyPassword || '';
-    if (!storedPassword || password !== storedPassword) {
-      return error('密码错误', 401);
+    if (!storedPassword) {
+      return error('管理员尚未设置族谱访问密码', 400);
     }
-    // 检查密码是否过期
-    const createdAt = db.settings.genealogyPasswordCreatedAt ? new Date(db.settings.genealogyPasswordCreatedAt).getTime() : 0;
-    const expiresIn = Number(db.settings.genealogyPasswordExpiresIn || 0);
-    if (expiresIn > 0 && createdAt > 0) {
-      const nowTime = Date.now();
-      const expireTime = createdAt + expiresIn * 1000;
-      if (nowTime > expireTime) {
-        return error('密码已过期', 401);
+    // 检查密码是否已过期（expiresIn 单位为天）
+    const createdAt = db.settings.genealogyPasswordCreatedAt || '';
+    const expiresIn = parseInt(db.settings.genealogyPasswordExpiresIn) || 0;
+    if (createdAt && expiresIn > 0) {
+      const createdMs = new Date(createdAt).getTime();
+      const expireMs = createdMs + expiresIn * 24 * 60 * 60 * 1000;
+      if (Date.now() > expireMs) {
+        return json({ error: '密码已过期，请联系管理员获取新密码', expired: true }, 403);
       }
     }
-    return json({ success: true, expiresIn: expiresIn });
+    if (password !== storedPassword) {
+      return error('密码错误', 401);
+    }
+    return json({ success: true, message: '验证成功' });
   }
 
-  // 用户申请访问密码
+  // 用户申请访问密码（允许匿名提交，登录用户自动关联账号）
   if (path === '/api/genealogy/request-password' && method === 'POST') {
-    const user = await requireFrontUser(request, env);
-    if (!user) return error('请先登录', 401);
     const db = await loadDB(env);
     const body = await readJSON(request);
+    const name = String(body.name || '').trim();
+    const contact = String(body.contact || '').trim();
     const reason = String(body.reason || '').trim();
-    if (!reason) return error('请填写申请理由');
-    if (reason.length > 500) return error('申请理由不能超过 500 字');
-    // 检查是否已有待审核的申请
-    const existing = db.genealogyPasswordRequests.find(
-      r => r.username === user.username && r.status === 'pending'
-    );
-    if (existing) return error('您已有待审核的申请，请耐心等待');
-    const requestRecord = {
-      id: Date.now().toString() + '-' + crypto.randomUUID().slice(0, 8),
-      username: user.username,
-      reason,
+    if (!name || !contact) return error('姓名和联系方式不能为空');
+
+    // 尝试从请求头获取登录用户信息
+    let username = '';
+    const authHeader = request.headers.get('Authorization') || '';
+    const token = authHeader.replace('Bearer ', '');
+    if (token) {
+      try {
+        const user = await requireFrontUser(request, env);
+        if (user) username = user.username || '';
+      } catch (e) { /* token 无效则忽略 */ }
+    }
+
+    if (!Array.isArray(db.genealogyPasswordRequests)) db.genealogyPasswordRequests = [];
+    const request = {
+      id: 'gpr' + Date.now().toString() + Math.random().toString(16).slice(2, 6),
+      name: name,
+      contact: contact,
+      reason: reason,
       status: 'pending',
-      createdAt: now(),
+      username: username,
+      approvedPassword: '',
+      requestedAt: now(),
       reviewedAt: '',
-      reviewer: '',
-      password: '',
-      expiresIn: 0
+      reviewer: ''
     };
-    db.genealogyPasswordRequests.push(requestRecord);
+    db.genealogyPasswordRequests.push(request);
     await saveDB(env, db);
-    return json({ message: '申请已提交，请等待管理员审核', request: requestRecord }, 201);
+    return json({ success: true, message: '申请已提交，请等待管理员审核' });
   }
 
   // 用户提交族谱人物
@@ -1770,17 +1795,17 @@ async function handleGenealogy(request, env, path, method, url) {
     const body = await readJSON(request);
     const name = String(body.name || '').trim();
     if (!name) return error('姓名不能为空');
+    if (name.length > 30) return error('姓名不能超过 30 个字符');
     const person = {
-      id: Date.now().toString() + '-' + crypto.randomUUID().slice(0, 8),
-      name,
-      gender: String(body.gender || 'male').trim(),
-      birthDate: String(body.birthDate || '').trim(),
-      deathDate: String(body.deathDate || '').trim(),
-      parentId: String(body.parentId || '').trim(),
+      id: 'g' + Date.now().toString() + Math.random().toString(16).slice(2, 6),
+      name: name,
+      generation: Number(body.generation) || 1,
+      parentId: body.parentId ? String(body.parentId) : null,
       spouse: String(body.spouse || '').trim(),
-      description: String(body.description || '').trim(),
-      avatar: String(body.avatar || '').trim(),
-      generation: Number(body.generation || 0),
+      birthDate: String(body.birthDate || '').trim(),
+      title: String(body.title || '').trim(),
+      era: String(body.era || '').trim(),
+      intro: String(body.intro || '').trim(),
       reviewStatus: 'pending',
       submittedBy: user.username,
       submittedAt: now(),
@@ -1792,14 +1817,66 @@ async function handleGenealogy(request, env, path, method, url) {
     return json({ message: '人物信息已提交，请等待管理员审核', person }, 201);
   }
 
+  // 用户查看自己提交的族谱人物
+  if (path === '/api/user/genealogy/submissions' && method === 'GET') {
+    const user = await requireFrontUser(request, env);
+    if (!user) return error('请先登录', 401);
+    const db = await loadDB(env);
+    const list = (db.genealogy || [])
+      .filter(p => p.submittedBy === user.username)
+      .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+    return json(list);
+  }
+
+  // 用户查看自己的族谱密码申请记录
+  if (path === '/api/user/genealogy-password-requests' && method === 'GET') {
+    const user = await requireFrontUser(request, env);
+    if (!user) return error('请先登录', 401);
+    const db = await loadDB(env);
+    const requests = (db.genealogyPasswordRequests || [])
+      .filter(r => r.username === user.username)
+      .sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0))
+      .map(r => ({
+        id: r.id,
+        name: r.name,
+        contact: r.contact,
+        reason: r.reason,
+        status: r.status,
+        approvedPassword: r.status === 'approved' ? (r.approvedPassword || '') : '',
+        requestedAt: r.requestedAt,
+        reviewedAt: r.reviewedAt
+      }));
+    return json(requests);
+  }
+
   // ===== 后台 API =====
 
-  // 获取所有族谱人物（含待审核）
+  // 获取所有族谱人物（含待审核）+ 简介设置
   if (path === '/api/admin/genealogy' && method === 'GET') {
     const user = await requireAuth(request, env);
     if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
     const db = await loadDB(env);
-    return json(db.genealogy.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+    const people = (db.genealogy || []).map(p => ({
+      id: p.id,
+      name: p.name,
+      generation: p.generation,
+      parentId: p.parentId || null,
+      spouse: p.spouse || '',
+      birthDate: p.birthDate || '',
+      title: p.title || '',
+      era: p.era || '',
+      intro: p.intro || '',
+      reviewStatus: p.reviewStatus || 'approved',
+      submittedBy: p.submittedBy || ''
+    }));
+    return json({
+      people: people,
+      intro: db.settings.genealogyIntro || '',
+      kicker: db.settings.genealogyKicker || 'Genealogy',
+      title: db.settings.genealogyTitle || '麦氏族谱',
+      subtitle: db.settings.genealogySubtitle || '',
+      maxVisibleLevels: db.settings.genealogyDefaultExpandLevels || 5
+    });
   }
 
   // 添加族谱人物
@@ -1809,25 +1886,58 @@ async function handleGenealogy(request, env, path, method, url) {
     const db = await loadDB(env);
     const body = await readJSON(request);
     const name = String(body.name || '').trim();
-    if (!name) return error('姓名不能为空');
+    if (!name) return error('人物姓名不能为空');
+    if (name.length > 30) return error('姓名不能超过 30 个字符');
     const person = {
-      id: Date.now().toString() + '-' + crypto.randomUUID().slice(0, 8),
-      name,
-      gender: String(body.gender || 'male').trim(),
-      birthDate: String(body.birthDate || '').trim(),
-      deathDate: String(body.deathDate || '').trim(),
-      parentId: String(body.parentId || '').trim(),
+      id: 'g' + Date.now().toString() + Math.random().toString(16).slice(2, 6),
+      name: name,
+      generation: Number(body.generation) || 1,
+      parentId: body.parentId ? String(body.parentId) : null,
       spouse: String(body.spouse || '').trim(),
-      description: String(body.description || '').trim(),
-      avatar: String(body.avatar || '').trim(),
-      generation: Number(body.generation || 0),
+      birthDate: String(body.birthDate || '').trim(),
+      title: String(body.title || '').trim(),
+      era: String(body.era || '').trim(),
+      intro: String(body.intro || '').trim(),
       reviewStatus: 'approved',
+      submittedBy: '',
       createdAt: now(),
       updatedAt: now()
     };
     db.genealogy.push(person);
     await saveDB(env, db);
     return json(person, 201);
+  }
+
+  // 批量导入族谱数据（替换全部）
+  if (path === '/api/admin/genealogy/import' && method === 'POST') {
+    const user = await requireAuth(request, env);
+    if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
+    const db = await loadDB(env);
+    const body = await readJSON(request);
+    const people = body.people;
+    if (!Array.isArray(people)) return error('数据格式错误：需要 people 数组');
+    const cleaned = [];
+    for (const p of people) {
+      if (!p || typeof p !== 'object') continue;
+      const name = String(p.name || '').trim();
+      if (!name) continue;
+      cleaned.push({
+        id: String(p.id || ('g' + Date.now().toString() + Math.random().toString(16).slice(2, 8))),
+        name: name.slice(0, 30),
+        generation: Number(p.generation) || 1,
+        parentId: p.parentId ? String(p.parentId) : null,
+        spouse: String(p.spouse || '').trim().slice(0, 30),
+        birthDate: String(p.birthDate || '').trim().slice(0, 30),
+        title: String(p.title || '').trim().slice(0, 20),
+        era: String(p.era || '').trim().slice(0, 30),
+        intro: String(p.intro || '').trim(),
+        reviewStatus: 'approved',
+        submittedBy: ''
+      });
+    }
+    db.genealogy = cleaned;
+    await saveDB(env, db);
+    return json({ message: '导入成功', count: cleaned.length });
   }
 
   // 更新族谱人物
@@ -1840,22 +1950,25 @@ async function handleGenealogy(request, env, path, method, url) {
     if (idx === -1) return error('人物不存在', 404);
     const body = await readJSON(request);
     const current = db.genealogy[idx];
-    db.genealogy[idx] = {
-      ...current,
-      name: body.name !== undefined ? String(body.name).trim() : current.name,
-      gender: body.gender !== undefined ? String(body.gender).trim() : current.gender,
-      birthDate: body.birthDate !== undefined ? String(body.birthDate).trim() : current.birthDate,
-      deathDate: body.deathDate !== undefined ? String(body.deathDate).trim() : current.deathDate,
-      parentId: body.parentId !== undefined ? String(body.parentId).trim() : current.parentId,
-      spouse: body.spouse !== undefined ? String(body.spouse).trim() : current.spouse,
-      description: body.description !== undefined ? String(body.description).trim() : current.description,
-      avatar: body.avatar !== undefined ? String(body.avatar).trim() : current.avatar,
-      generation: body.generation !== undefined ? Number(body.generation) : current.generation,
-      reviewStatus: body.reviewStatus !== undefined ? String(body.reviewStatus).trim() : current.reviewStatus,
-      updatedAt: now()
-    };
+    if (body.name !== undefined) {
+      const name = String(body.name).trim();
+      if (!name) return error('人物姓名不能为空');
+      current.name = name.slice(0, 30);
+    }
+    if (body.generation !== undefined) current.generation = Number(body.generation) || 1;
+    if (body.parentId !== undefined) {
+      const newParent = body.parentId ? String(body.parentId) : null;
+      if (newParent && newParent === String(current.id)) return error('不能将自己设为父节点');
+      current.parentId = newParent;
+    }
+    if (body.title !== undefined) current.title = String(body.title).trim();
+    if (body.era !== undefined) current.era = String(body.era).trim();
+    if (body.spouse !== undefined) current.spouse = String(body.spouse).trim();
+    if (body.birthDate !== undefined) current.birthDate = String(body.birthDate).trim();
+    if (body.intro !== undefined) current.intro = String(body.intro).trim();
+    current.updatedAt = now();
     await saveDB(env, db);
-    return json(db.genealogy[idx]);
+    return json(current);
   }
 
   // 删除族谱人物（含后代）
@@ -1868,7 +1981,26 @@ async function handleGenealogy(request, env, path, method, url) {
     if (!person) return error('人物不存在', 404);
     const deletedCount = deleteGenealogyPerson(db, id);
     await saveDB(env, db);
-    return json({ message: '删除成功', deletedCount });
+    return json({ message: '删除成功', removed: deletedCount });
+  }
+
+  // 审核族谱人物（通过/驳回）
+  if (reviewMatch && method === 'PATCH') {
+    const user = await requireAuth(request, env);
+    if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
+    const db = await loadDB(env);
+    const id = decodeURIComponent(reviewMatch[1]);
+    const person = (db.genealogy || []).find(p => String(p.id) === id);
+    if (!person) return error('人物不存在', 404);
+    const body = await readJSON(request);
+    const status = String(body.status || '').trim();
+    if (!['pending', 'approved', 'rejected'].includes(status)) return error('审核状态无效');
+    person.reviewStatus = status;
+    person.reviewedAt = now();
+    person.reviewer = user.username || 'admin';
+    person.rejectionReason = status === 'rejected' ? String(body.reason || '').trim() : '';
+    await saveDB(env, db);
+    return json(person);
   }
 
   // 更新族谱简介设置
@@ -1877,11 +2009,13 @@ async function handleGenealogy(request, env, path, method, url) {
     if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
     const db = await loadDB(env);
     const body = await readJSON(request);
-    db.settings.genealogyIntro = String(body.intro || '').trim();
-    db.settings.genealogyKicker = String(body.kicker || 'Genealogy').trim() || 'Genealogy';
-    db.settings.genealogyTitle = String(body.title || '麦氏族谱').trim() || '麦氏族谱';
-    db.settings.genealogySubtitle = String(body.subtitle || '').trim();
-    db.settings.genealogyDefaultExpandLevels = Math.max(1, Math.min(20, Number(body.defaultExpandLevels) || 5));
+    if (body.intro !== undefined) db.settings.genealogyIntro = String(body.intro || '').trim();
+    if (body.kicker !== undefined) db.settings.genealogyKicker = String(body.kicker || '').slice(0, 30);
+    if (body.title !== undefined) db.settings.genealogyTitle = String(body.title || '').slice(0, 50);
+    if (body.subtitle !== undefined) db.settings.genealogySubtitle = String(body.subtitle || '').slice(0, 200);
+    if (body.defaultExpandLevels !== undefined) {
+      db.settings.genealogyDefaultExpandLevels = Math.max(1, Math.min(20, Number(body.defaultExpandLevels) || 5));
+    }
     db.settings.updatedAt = now();
     await saveDB(env, db);
     return json({
@@ -1889,12 +2023,91 @@ async function handleGenealogy(request, env, path, method, url) {
       kicker: db.settings.genealogyKicker,
       title: db.settings.genealogyTitle,
       subtitle: db.settings.genealogySubtitle,
-      defaultExpandLevels: db.settings.genealogyDefaultExpandLevels
+      maxVisibleLevels: db.settings.genealogyDefaultExpandLevels
     });
   }
 
+  // ===== 族谱密码管理 =====
+
+  // 获取族谱密码及状态
+  if (path === '/api/admin/genealogy-password' && method === 'GET') {
+    const user = await requireAuth(request, env);
+    if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
+    const db = await loadDB(env);
+    const createdAt = db.settings.genealogyPasswordCreatedAt || '';
+    const expiresIn = parseInt(db.settings.genealogyPasswordExpiresIn) || 0;
+    let expired = false;
+    let expireTime = '';
+    let remainingText = '';
+    if (createdAt && expiresIn > 0) {
+      const createdMs = new Date(createdAt).getTime();
+      const expireMs = createdMs + expiresIn * 24 * 60 * 60 * 1000;
+      expireTime = new Date(expireMs).toISOString();
+      const remainingMs = expireMs - Date.now();
+      if (remainingMs <= 0) {
+        expired = true;
+        remainingText = '已过期';
+      } else {
+        const remainingDays = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+        remainingText = '剩余 ' + remainingDays + ' 天';
+      }
+    } else if (createdAt && expiresIn === 0) {
+      remainingText = '永不过期';
+    }
+    return json({
+      password: db.settings.genealogyPassword || '',
+      createdAt: createdAt,
+      expiresIn: expiresIn,
+      expireTime: expireTime,
+      expired: expired,
+      remainingText: remainingText
+    });
+  }
+
+  // 设置族谱密码
+  if (path === '/api/admin/genealogy-password' && method === 'PUT') {
+    const user = await requireAuth(request, env);
+    if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
+    const db = await loadDB(env);
+    const body = await readJSON(request);
+    const password = String(body.password || '').trim();
+    if (!password) return error('密码不能为空');
+    if (password.length < 4 || password.length > 50) return error('密码长度需在 4-50 个字符之间');
+    let expiresIn = parseInt(body.expiresIn);
+    if (isNaN(expiresIn) || expiresIn < 0) expiresIn = 0;
+    db.settings.genealogyPassword = password;
+    db.settings.genealogyPasswordCreatedAt = now();
+    db.settings.genealogyPasswordExpiresIn = expiresIn;
+    db.settings.updatedAt = now();
+    await saveDB(env, db);
+    return json({ success: true, message: '密码已设置', password: password, expiresIn: expiresIn });
+  }
+
+  // 随机生成族谱密码
+  if (path === '/api/admin/genealogy-password/generate' && method === 'POST') {
+    const user = await requireAuth(request, env);
+    if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
+    const db = await loadDB(env);
+    const body = await readJSON(request);
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjkmnpqrstuvwxyz';
+    let pwd = '';
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < 8; i++) { pwd += chars[bytes[i] % chars.length]; }
+    let expiresIn = parseInt(body.expiresIn);
+    if (isNaN(expiresIn) || expiresIn < 0) expiresIn = 0;
+    db.settings.genealogyPassword = pwd;
+    db.settings.genealogyPasswordCreatedAt = now();
+    db.settings.genealogyPasswordExpiresIn = expiresIn;
+    db.settings.updatedAt = now();
+    await saveDB(env, db);
+    return json({ success: true, password: pwd, message: '密码已生成', expiresIn: expiresIn });
+  }
+
+  // ===== 族谱密码申请管理 =====
+
   // 获取密码申请列表
-  if (path === '/api/admin/genealogy/password-requests' && method === 'GET') {
+  if (path === '/api/admin/genealogy-password-requests' && method === 'GET') {
     const user = await requireAuth(request, env);
     if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
     const db = await loadDB(env);
@@ -1903,40 +2116,31 @@ async function handleGenealogy(request, env, path, method, url) {
     if (['pending', 'approved', 'rejected'].includes(status)) {
       requests = requests.filter(r => r.status === status);
     }
-    return json(requests.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+    return json(requests.slice().sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0)));
   }
 
-  // 审核密码申请
+  // 审核密码申请（通过/拒绝）
   if (passwordRequestMatch && method === 'PATCH') {
     const user = await requireAuth(request, env);
     if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
     const db = await loadDB(env);
     const id = decodeURIComponent(passwordRequestMatch[1]);
-    const req = db.genealogyPasswordRequests.find(r => String(r.id) === id);
+    const req = (db.genealogyPasswordRequests || []).find(r => String(r.id) === id);
     if (!req) return error('申请不存在', 404);
     const body = await readJSON(request);
     const status = String(body.status || '').trim();
-    if (!['pending', 'approved', 'rejected'].includes(status)) return error('状态无效');
+    if (status !== 'approved' && status !== 'rejected') return error('无效的审核状态');
     req.status = status;
     req.reviewedAt = now();
     req.reviewer = user.username || 'admin';
     if (status === 'approved') {
-      // 生成随机密码
-      const password = body.password || generateRandomPassword(8);
-      const expiresIn = Math.max(0, Number(body.expiresIn) || 30 * 24 * 3600); // 默认30天
-      req.password = password;
-      req.expiresIn = expiresIn;
-      // 更新全局族谱密码
-      db.settings.genealogyPassword = password;
-      db.settings.genealogyPasswordCreatedAt = now();
-      db.settings.genealogyPasswordExpiresIn = expiresIn;
+      req.approvedPassword = db.settings.genealogyPassword || '';
     } else {
-      req.password = '';
-      req.expiresIn = 0;
+      req.approvedPassword = '';
     }
     db.settings.updatedAt = now();
     await saveDB(env, db);
-    return json(req);
+    return json({ success: true, message: status === 'approved' ? '已通过申请' : '已拒绝申请' });
   }
 
   // 删除密码申请
@@ -1945,11 +2149,11 @@ async function handleGenealogy(request, env, path, method, url) {
     if (!user || user.role !== 'admin') return error('未登录或登录已过期', 401);
     const db = await loadDB(env);
     const id = decodeURIComponent(passwordRequestMatch[1]);
-    const idx = db.genealogyPasswordRequests.findIndex(r => String(r.id) === id);
+    const idx = (db.genealogyPasswordRequests || []).findIndex(r => String(r.id) === id);
     if (idx === -1) return error('申请不存在', 404);
     db.genealogyPasswordRequests.splice(idx, 1);
     await saveDB(env, db);
-    return json({ message: '删除成功' });
+    return json({ success: true, message: '已删除申请' });
   }
 
   return null;

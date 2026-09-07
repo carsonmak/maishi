@@ -98,7 +98,7 @@
     if (window.__adminFooterObserver) return;
     window.__adminFooterObserver = new MutationObserver(function () {
       var footer = document.getElementById('adminProtectedFooter');
-      if (!footer || !footer.textContent.includes('CARSON') || !footer.textContent.includes('管理系统')) {
+      if (!footer || !footer.textContent.includes('麦氏乡村') || !footer.textContent.includes('管理系统')) {
         renderAdminProtectedFooter();
       }
     });
@@ -2582,8 +2582,8 @@
       var subtitleInput = document.getElementById('siteSubtitleInput');
       var descriptionInput = document.getElementById('siteDescriptionInput');
       var footerInput = document.getElementById('footerTextInput');
-      if (nameInput) nameInput.value = settings.siteName || 'CARSON';
-      if (subtitleInput) subtitleInput.value = settings.siteSubtitle || '简洁优雅的博客系统';
+      if (nameInput) nameInput.value = settings.siteName || '麦氏乡村';
+      if (subtitleInput) subtitleInput.value = settings.siteSubtitle || '记录麦氏家族族谱传承、乡村风貌与乡亲故事';
       if (descriptionInput) descriptionInput.value = settings.description || '';
       if (footerInput) footerInput.value = settings.footerText || '';
       renderSiteLogoPreview(settings.logo || '');
@@ -2630,7 +2630,7 @@
     }
 
     var formData = new FormData();
-    formData.append('siteName', document.getElementById('siteNameInput').value.trim() || 'CARSON');
+    formData.append('siteName', document.getElementById('siteNameInput').value.trim() || '麦氏乡村');
     formData.append('siteSubtitle', document.getElementById('siteSubtitleInput').value.trim());
     formData.append('description', document.getElementById('siteDescriptionInput').value.trim());
     formData.append('footerText', document.getElementById('footerTextInput').value.trim());

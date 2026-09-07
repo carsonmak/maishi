@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>麦氏乡村 - 麦氏乡村网站展示</title>
   <meta name="description" content="麦氏乡村网站展示——记录麦氏家族族谱传承、乡村风貌与乡亲故事。">
-  <link rel="stylesheet" href="css/style.css?v=20260823v6">
-  <!-- 首屏优化：提前预加载 settings API，加速站点配置获取 -->
-  <link rel="preload" href="/api/settings" as="fetch" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/style.css?v=20260823v7">
+  <!-- 首屏优化：预加载合并接口，一次请求获取 settings + meta -->
+  <link rel="preload" href="/api/bootstrap" as="fetch" crossorigin="anonymous">
   <script>
     (function() {
       var themeColor = localStorage.getItem('themeColor') || 'green';
@@ -141,7 +141,7 @@
     </a>
   </nav>
 
-  <script defer src="js/main.js?v=20260823v5"></script>
+  <script defer src="js/main.js?v=20260823v6"></script>
   <script defer src="js/toolbar.js"></script>
 </body>
 </html>

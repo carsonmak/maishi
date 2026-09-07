@@ -1460,6 +1460,155 @@ img.lazy.loaded {
   color: var(--wechat-green);
 }
 
+/* ===== 联系方式与赞助 ===== */
+.contact-card {
+  border-top: 3px solid var(--theme-primary);
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card-bg-alt);
+  border: 1px solid var(--border-color);
+}
+
+.contact-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--theme-primary-light);
+  color: var(--theme-primary);
+}
+
+.contact-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.contact-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.contact-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.contact-value[href] {
+  color: var(--theme-primary);
+  text-decoration: none;
+}
+
+.contact-value[href]:hover {
+  text-decoration: underline;
+}
+
+.sponsor-card {
+  border-top: 3px solid #fa8c16;
+}
+
+.sponsor-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin: 10px 0 18px;
+}
+
+.sponsor-qr-grid {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.sponsor-qr-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sponsor-qr-img {
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 2px dashed #fa8c16;
+  color: #fa8c16;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.sponsor-qr-img:hover {
+  border-color: #ffa940;
+  transform: scale(1.03);
+}
+
+.sponsor-qr-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sponsor-copy-btn {
+  background: #fa8c16 !important;
+  border-color: #fa8c16 !important;
+}
+
+.sponsor-copy-btn:hover {
+  background: #ffa940 !important;
+  border-color: #ffa940 !important;
+}
+
+.sponsor-thanks {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--theme-primary-light);
+  color: var(--theme-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sponsor-qr-grid {
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .sponsor-qr-img {
+    width: 100px;
+    height: 100px;
+  }
+}
+
 .friend-submit-form {
   display: flex;
   flex-direction: column;

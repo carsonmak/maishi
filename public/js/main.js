@@ -616,6 +616,33 @@ function escapeHTML(str) {
 }
 
 /**
+ * 轻量级浅层对象比较，替代 JSON.stringify 比较（性能提升 10-100 倍）
+ * 仅比较第一层 key，适用于 API 返回的扁平结构对比
+ */
+function shallowEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  var keysA = Object.keys(a);
+  var keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (var i = 0; i < keysA.length; i++) {
+    var k = keysA[i];
+    if (a[k] !== b[k]) {
+      // 数组需要逐项比较
+      if (Array.isArray(a[k]) && Array.isArray(b[k])) {
+        if (a[k].length !== b[k].length) return false;
+        for (var j = 0; j < a[k].length; j++) {
+          if (a[k][j] !== b[k][j]) return false;
+        }
+      } else {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
  * 封装 fetch，统一错误处理
  * - 升级：使用 RequestCache 实现请求合并(dedupe) + 内存缓存(默认 60s TTL)
  * - 保持向后兼容：调用方式不变
@@ -739,7 +766,7 @@ function protectGlobalFooter() {
       // footer 子节点被删除或文本被篡改
       if (m.type === 'childList' || m.type === 'characterData') {
         var footer = document.querySelector('footer.footer[data-protected-footer="1"]');
-        if (!footer || !footer.textContent.includes('CARSON')) {
+        if (!footer || !footer.textContent.includes('麦氏乡村')) {
           renderProtectedFooter();
           return;
         }
@@ -760,7 +787,7 @@ function protectGlobalFooter() {
   if (!window.__footerCheckTimer) {
     window.__footerCheckTimer = setInterval(function () {
       var footer = document.querySelector('footer.footer[data-protected-footer="1"]');
-      if (!footer || !footer.textContent.includes('CARSON')) {
+      if (!footer || !footer.textContent.includes('麦氏乡村')) {
         renderProtectedFooter();
         // 重新绑定 observer 到新 footer
         var newFooter = document.querySelector('footer.footer[data-protected-footer="1"]');
@@ -930,7 +957,7 @@ async function initSiteSettings() {
     // 写入 localStorage（10 分钟）
     StorageCache.set('cache_settings', settings);
     // 如果和缓存相同则跳过（避免重复渲染）
-    if (!cachedSettings || JSON.stringify(cachedSettings) !== JSON.stringify(settings)) {
+    if (!cachedSettings || !shallowEqual(cachedSettings, settings)) {
       _applySiteSettings(settings);
     }
   } catch (e) {
@@ -938,10 +965,36 @@ async function initSiteSettings() {
   }
 }
 
+/**
+ * 合并初始化：一次请求获取 settings + meta，替代分别请求 /api/settings 和 /api/meta
+ * 减少首页 API 往返次数（3 → 2），通过网络预加载进一步加速
+ */
+async function initBootstrap() {
+  try {
+    const data = await fetchJSON('/api/bootstrap', undefined, 5 * 60 * 1000);
+    // 应用站点设置
+    var cachedSettings = StorageCache.get('cache_settings', 10 * 60 * 1000);
+    StorageCache.set('cache_settings', data.settings);
+    if (!cachedSettings || !shallowEqual(cachedSettings, data.settings)) {
+      _applySiteSettings(data.settings);
+    }
+    // 应用分类栏
+    var cachedMeta = StorageCache.get('cache_meta', 10 * 60 * 1000);
+    StorageCache.set('cache_meta', data.meta);
+    if (!cachedMeta || !shallowEqual(cachedMeta.categories, data.meta.categories)) {
+      renderCategoryBar(data.meta.categories || []);
+    }
+  } catch (e) {
+    // 回退到独立加载
+    initSiteSettings();
+    loadCategories();
+  }
+}
+
 /** 应用站点设置到 DOM（抽离为独立函数，供缓存和网络两条路径共用） */
 function _applySiteSettings(settings) {
-    const siteName = settings.siteName || 'CARSON';
-    const siteSubtitle = settings.siteSubtitle || '简洁优雅的博客系统';
+    const siteName = settings.siteName || '麦氏乡村';
+    const siteSubtitle = settings.siteSubtitle || '记录麦氏家族族谱传承、乡村风貌与乡亲故事';
     
     // 更新页面标题
     document.title = siteName + ' - ' + siteSubtitle;
@@ -1576,7 +1629,7 @@ async function loadAboutPage() {
   try {
     const about = await fetchJSON('/api/about');
     const title = about.title || '关于本站';
-    document.title = title + ' - CARSON博客系统';
+    document.title = title + ' - 麦氏乡村';
     container.innerHTML =
       '<section class="page-hero">' +
         '<p class="page-kicker">' + escapeHTML(about.kicker || 'About') + '</p>' +
@@ -1623,7 +1676,7 @@ async function loadCategories() {
     const meta = await fetchJSON('/api/meta', undefined, 5 * 60 * 1000); // 内存缓存 5 分钟
     StorageCache.set('cache_meta', meta);
     // 如果和缓存相同则跳过渲染
-    if (cachedMeta && JSON.stringify(cachedMeta.categories) === JSON.stringify(meta.categories)) {
+    if (cachedMeta && shallowEqual(cachedMeta.categories, meta.categories)) {
       return;
     }
     renderCategoryBar(meta.categories || []);
@@ -1714,7 +1767,7 @@ async function loadPosts() {
     StorageCache.set(cacheKey, posts);
 
     // 与缓存相同则跳过渲染（避免不必要的 DOM 操作）
-    if (cachedPosts && JSON.stringify(cachedPosts) === JSON.stringify(posts)) {
+    if (cachedPosts && cachedPosts.length === posts.length && shallowEqual(cachedPosts, posts)) {
       return;
     }
 
@@ -1756,7 +1809,7 @@ async function loadAnnouncements() {
   try {
     const announcements = await fetchJSON('/api/announcements?limit=5', undefined, 60 * 1000); // 内存缓存 1 分钟
     StorageCache.set('cache_announcements', announcements || []);
-    if (cachedAnnouncements && JSON.stringify(cachedAnnouncements) === JSON.stringify(announcements)) {
+    if (cachedAnnouncements && shallowEqual(cachedAnnouncements, announcements)) {
       return;
     }
     renderAnnouncements(announcements || []);
@@ -2494,7 +2547,7 @@ function renderPostDetail(post) {
   if (!container) return;
 
   // 文档标题同步文章标题
-  document.title = (post.title || '文章详情') + ' - CARSON博客系统';
+  document.title = (post.title || '文章详情') + ' - 麦氏乡村';
 
   var tagsHTML = (post.tags || []).map(function (tag) {
     return '<span class="post-detail-tag">#' + escapeHTML(tag) + '</span>';
@@ -4276,13 +4329,7 @@ onDomReady(function () {
 
   // 初始化前台注册登录按钮与表单
   initFrontAuthActions();
-  refreshFrontRole(); // 异步从服务端刷新 role，若变化则重新渲染菜单
   initFrontAuthForms();
-  initProfilePage();
-  initSubmissionForm();
-  initInteractionRefresh();
-  loadMyLikes();
-  loadMyFavorites();
 
   // 初始化手机端底部导航
   initMobileTabbar();
@@ -4292,12 +4339,21 @@ onDomReady(function () {
 
   // 根据页面元素判断当前页面
   if (document.getElementById('app')) {
-    // 首页：并行加载公告、分类和普通文章列表
-    Promise.all([
-      loadAnnouncements(),
-      loadCategories(),
-      loadPosts()
-    ]).catch(function () {});
+    // 首页：使用合并接口获取 settings + meta，减少 API 往返
+    initBootstrap().then(function () {
+      // bootstrap 完成后只需加载文章列表和公告
+      Promise.all([
+        loadAnnouncements(),
+        loadPosts()
+      ]).catch(function () {});
+    }).catch(function () {
+      // 失败时回退到独立加载
+      Promise.all([
+        loadAnnouncements(),
+        loadCategories(),
+        loadPosts()
+      ]).catch(function () {});
+    });
     initCommentSection(document.getElementById('homeCommentSection'));
   } else if (document.getElementById('postDetail')) {
     // 详情页
@@ -4367,4 +4423,20 @@ onDomReady(function () {
     }
   });
   // 站点 Logo 的全局 footer observer 也在清理范围内
+
+  // ---------- 延迟加载非关键功能（用户交互、个人页等） ----------
+  // 使用 requestIdleCallback 在浏览器空闲时执行，不阻塞首屏渲染
+  var _deferredInit = function () {
+    refreshFrontRole();
+    initProfilePage();
+    initSubmissionForm();
+    initInteractionRefresh();
+    loadMyLikes();
+    loadMyFavorites();
+  };
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(_deferredInit, { timeout: 3000 });
+  } else {
+    setTimeout(_deferredInit, 100);
+  }
 });

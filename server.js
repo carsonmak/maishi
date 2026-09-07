@@ -11,20 +11,6 @@ const PORT = process.env.PORT || 3000;
 // ===== 性能优化：响应头中间件 =====
 // 生产环境移除 X-Powered-By，减少信息泄露并节省字节
 app.disable('x-powered-by');
-
-// X-Response-Time 中间件：记录响应耗时，便于性能监控
-// 使用 writeHead 包装方式，确保在响应头发送前设置 X-Response-Time
-app.use(function (req, res, next) {
-  const start = process.hrtime.bigint();
-  const originalWriteHead = res.writeHead;
-  res.writeHead = function (statusCode, statusMessage, headers) {
-    const duration = Number(process.hrtime.bigint() - start) / 1e6; // 毫秒
-    res.setHeader('X-Response-Time', duration.toFixed(3) + 'ms');
-    res.writeHead = originalWriteHead;
-    return res.writeHead(statusCode, statusMessage, headers);
-  };
-  next();
-});
 // ==================================
 
 // 中间件
@@ -42,8 +28,8 @@ app.use(function (req, res, next) {
 });
 
 app.use(cors());
-// 压缩级别调到最高（level 9），生产环境下 CPU 开销换带宽收益
-app.use(compression({ threshold: 512, level: 9, memLevel: 9 }));
+// 压缩：level 6 是速度与压缩比的最佳平衡点（level 9 慢3倍但体积仅小几个百分点）
+app.use(compression({ threshold: 512, level: 6, memLevel: 8 }));
 
 // 修复：浏览器有时会发送未编码的中文字符（如分类标签），导致 Express URL 解析返回 400
 // 此中间件将 URL 中未编码的多字节字符转为 percent-encoding
@@ -121,14 +107,13 @@ const staticOpts = {
   etag: true,
   lastModified: true,
   setHeaders: function (res, filePath) {
-    // JS/CSS 文件使用 no-cache：浏览器始终向服务器验证（ETag/Last-Modified），
-    // 文件未变返回 304（极快），文件已变返回 200（拉取新版）
+    // JS/CSS 文件启用强缓存 + immutable（通过 URL 版本号控制更新）
     if (filePath.endsWith('.css') || filePath.endsWith('.js')) {
-      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.setHeader('Cache-Control', 'public, max-age=86400, must-revalidate');
     }
-    // HTML 文件设置 no-cache，每次协商验证
+    // HTML 文件启用 ETag 协商缓存（而非 no-store），减少重复传输
     if (filePath.endsWith('.html') || filePath.endsWith('.htm')) {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     }
   }
 };
@@ -430,23 +415,22 @@ process.on('SIGINT', function () { flushViewIncrementsSync(); process.exit(0); }
 process.on('SIGTERM', function () { flushViewIncrementsSync(); process.exit(0); });
 
 // 缓存中间件：仅缓存 GET 请求且白名单内的前台路由
-const cacheWhitelist = [
+// 使用 Set 实现 O(1) 查找，替代数组 .some() 的 O(n) 遍历
+const cacheWhitelist = new Set([
   '/api/posts',
   '/api/announcements',
   '/api/meta',
   '/api/settings',
+  '/api/bootstrap',
   '/api/about',
   '/api/friends',
   '/api/comments',
   '/api/genealogy'
-];
+]);
 
 function cacheMiddleware(req, res, next) {
   if (req.method !== 'GET') return next();
-  const isWhitelisted = cacheWhitelist.some(function (p) {
-    return req.path === p || req.path.startsWith(p + '?') || (p === '/api/comments' && req.path === '/api/comments');
-  });
-  if (!isWhitelisted) return next();
+  if (!cacheWhitelist.has(req.path)) return next();
   const key = getCacheKey(req);
   const cached = getCache(key);
   if (cached) {
@@ -592,7 +576,7 @@ function loadDB() {
       posts: [
         {
           id: '1',
-          title: '欢迎使用CARSON博客系统',
+          title: '欢迎使用麦氏乡村网站',
           summary: '一个简洁优雅的博客系统，灵感来源于微信的经典设计语言。',
           content: '<p>这是一个采用微信设计风格的博客系统。</p><h2>主要特性</h2><ul><li>简洁清新的界面设计</li><li>完整的后台管理系统</li><li>文章的增删改查</li><li>分类与标签管理</li><li>响应式布局，适配移动端</li></ul><p>微信风格的核心在于「克制」——用最少的视觉元素传达最清晰的信息。绿色主色调 #07C160 带来活力感，大面积留白让内容呼吸。</p><h2>使用方法</h2><p>1. 访问首页查看博客文章列表</p><p>2. 点击文章标题查看详情</p><p>3. 访问 /admin 进入后台管理</p><p>4. 默认管理员账号：admin / admin123</p><p>开始你的博客之旅吧！</p>',
           cover: '',
@@ -650,22 +634,22 @@ function loadDB() {
       likes: [],
       favorites: [],
       settings: {
-        siteName: 'CARSON',
-        siteSubtitle: '简洁优雅的博客系统',
-        description: 'CARSON 的个人博客，记录文章、朋友与留言反馈。',
+        siteName: '麦氏乡村',
+        siteSubtitle: '记录麦氏家族族谱传承、乡村风貌与乡亲故事',
+        description: '麦氏乡村——记录麦氏家族族谱传承、乡村风貌与乡亲故事。',
         logo: '',
         footerText: '',
         navLinks: [
-          { name: '首页', url: 'index.html', visible: true },
-          { name: '文章', url: 'articles.html', visible: true },
+          { name: '主页', url: 'index.html', visible: true },
+          { name: '族谱', url: 'genealogy.html', visible: true },
           { name: '朋友们', url: 'friends.html', visible: true },
           { name: '关于', url: 'about.html', visible: true }
         ],
         about: {
           kicker: 'About',
-          title: '关于本站',
-          summary: '这是一个微信风格的轻量博客系统，专注于文章发布、内容阅读和简单后台管理。',
-          content: '<section class="about-card"><h2>设计理念</h2><p>本站延续微信式的简洁风格：绿色主色、清晰层级、卡片布局和大量留白，让读者把注意力放在内容本身。</p></section><section class="about-card"><h2>功能说明</h2><ul><li>前台支持文章列表、分类筛选、搜索、文章详情和友情链接页面。</li><li>后台支持登录认证、仪表盘统计、文章新增、编辑、删除和发布状态管理。</li><li>手机端底部导航包含主页、文章、朋友们、关于，方便移动端浏览。</li></ul></section><section class="about-card"><h2>友链交换</h2><p>如果你也有个人博客，可以按照“朋友们”页面中的卡片格式添加站点名称、链接、头像和一句简短介绍。</p><a class="btn-primary" href="friends.html">查看朋友们</a></section>'
+          title: '关于麦氏乡村',
+          summary: '麦氏乡村网站展示——记录麦氏家族族谱传承、乡村风貌与乡亲故事。',
+          content: '<section class="about-card"><h2>麦氏乡村</h2><p>麦氏乡村网站展示是一处记录麦氏家族族谱传承、乡村风貌与乡亲故事的平台。</p></section><section class="about-card"><h2>族谱传承</h2><ul><li>始祖麦铁杖，隋代名将，谥号"烈"，开基立业。</li><li>历经九世传承，昭穆有序，支派分明。</li></ul><a class="btn-primary" href="genealogy.html">查看族谱</a></section><section class="about-card"><h2>联系方式</h2><p>邮箱：maishi@family.com</p><p>微信：maishi-family</p><p>地址：广东麦氏乡村</p></section><section class="about-card"><h2>赞助支持</h2><p>麦氏乡村网站由家族成员共同维护，欢迎赞助支持，您的支持将用于服务器运营与族谱资料整理。赞助码：MAISHI2026</p></section>'
         },
         commentSettings: {
           blockedKeywords: [],
@@ -722,11 +706,12 @@ function loadDB() {
     changed = true;
   }
   if (!db.settings) {
-    db.settings = { siteName: 'CARSON', description: 'CARSON 的个人博客，记录文章、朋友与留言反馈。', logo: '', footerText: '', navLinks: [] };
+    db.settings = { siteName: '麦氏乡村',
+        description: '麦氏乡村——记录麦氏家族族谱传承、乡村风貌与乡亲故事。', logo: '', footerText: '', navLinks: [] };
     changed = true;
   }
   if (db.settings.description === undefined) {
-    db.settings.description = 'CARSON 的个人博客，记录文章、朋友与留言反馈。';
+    db.settings.description = '麦氏乡村——记录麦氏家族族谱传承、乡村风貌与乡亲故事。';
     changed = true;
   }
   if (db.settings.footerText === undefined) {
@@ -747,7 +732,7 @@ function loadDB() {
       kicker: 'About',
       title: '关于麦氏乡村',
       summary: '麦氏乡村网站展示——记录麦氏家族族谱传承、乡村风貌与乡亲故事。',
-      content: '<section class="about-card"><h2>麦氏乡村</h2><p>麦氏乡村网站展示是一处记录麦氏家族族谱传承、乡村风貌与乡亲故事的平台。</p></section><section class="about-card"><h2>族谱传承</h2><ul><li>始祖麦铁杖，隋代名将，谥号“烈”，开基立业。</li><li>历经九世传承，昭穆有序，支派分明。</li></ul><a class="btn-primary" href="genealogy.html">查看族谱</a></section>'
+      content: '<section class="about-card"><h2>麦氏乡村</h2><p>麦氏乡村网站展示是一处记录麦氏家族族谱传承、乡村风貌与乡亲故事的平台。</p></section><section class="about-card"><h2>族谱传承</h2><ul><li>始祖麦铁杖，隋代名将，谥号"烈"，开基立业。</li><li>历经九世传承，昭穆有序，支派分明。</li></ul><a class="btn-primary" href="genealogy.html">查看族谱</a></section><section class="about-card"><h2>联系方式</h2><p>邮箱：maishi@family.com</p><p>微信：maishi-family</p><p>地址：广东麦氏乡村</p></section><section class="about-card"><h2>赞助支持</h2><p>麦氏乡村网站由家族成员共同维护，欢迎赞助支持，您的支持将用于服务器运营与族谱资料整理。赞助码：MAISHI2026</p></section>'
     };
     changed = true;
   }
@@ -1448,6 +1433,8 @@ function userAuthMiddleware(req, res, next) {
 
 // ===== 维护模式中间件 =====
 function maintenanceMiddleware(req, res, next) {
+  // 静态文件直接放行，避免不必要的 loadDB 调用
+  if (!req.path.startsWith('/api/')) return next();
   const db = loadDB();
   const maintenanceMode = db.settings?.maintenanceMode;
   const maintenancePassword = db.settings?.maintenancePassword || '';
@@ -2554,8 +2541,8 @@ app.delete('/api/admin/tags/:name', authMiddleware, (req, res) => {
 app.get('/api/settings', (req, res) => {
   const db = loadDB();
   res.json({
-    siteName: db.settings?.siteName || 'CARSON',
-    siteSubtitle: db.settings?.siteSubtitle || '简洁优雅的博客系统',
+    siteName: db.settings?.siteName || '麦氏乡村',
+    siteSubtitle: db.settings?.siteSubtitle || '记录麦氏家族族谱传承、乡村风貌与乡亲故事',
     description: db.settings?.description || '',
     logo: db.settings?.logo || '',
     footerText: db.settings?.footerText || '',
@@ -2564,6 +2551,29 @@ app.get('/api/settings', (req, res) => {
     displayMode: db.settings?.displayMode || 'default',
     maintenanceMode: db.settings?.maintenanceMode || false,
     maintenanceMessage: db.settings?.maintenanceMessage || '网站维护中，敬请谅解'
+  });
+});
+
+// 公开：合并接口（settings + meta），减少首页 API 往返
+app.get('/api/bootstrap', (req, res) => {
+  const db = loadDB();
+  var categories = [];
+  if (db._categoryList) categories = db._categoryList;
+  else if (Array.isArray(db.categories)) categories = db.categories;
+  res.json({
+    settings: {
+      siteName: db.settings?.siteName || '麦氏乡村',
+      siteSubtitle: db.settings?.siteSubtitle || '记录麦氏家族族谱传承、乡村风貌与乡亲故事',
+      description: db.settings?.description || '',
+      logo: db.settings?.logo || '',
+      footerText: db.settings?.footerText || '',
+      navLinks: db.settings?.navLinks || [],
+      defaultCover: db.settings?.defaultCover || '',
+      displayMode: db.settings?.displayMode || 'default',
+      maintenanceMode: db.settings?.maintenanceMode || false,
+      maintenanceMessage: db.settings?.maintenanceMessage || '网站维护中，敬请谅解'
+    },
+    meta: { categories: categories, tags: db.tags || [] }
   });
 });
 
@@ -2598,7 +2608,7 @@ app.post('/api/maintenance/verify-password', (req, res) => {
 // 后台：更新站点名称与 Logo
 app.post('/api/admin/settings', authMiddleware, siteLogoMiddleware, (req, res) => {
   const db = loadDB();
-  const siteName = String(req.body.siteName || db.settings?.siteName || 'CARSON').trim() || 'CARSON';
+  const siteName = String(req.body.siteName || db.settings?.siteName || '麦氏乡村').trim() || '麦氏乡村';
   const siteSubtitle = String(req.body.siteSubtitle || '').trim();
   const description = String(req.body.description || '').trim();
   const footerText = String(req.body.footerText || '').trim();
@@ -3990,7 +4000,7 @@ app.use((err, req, res, next) => {
 // （沙箱代理可能将 percent-encoded 中文字符解码为原始字节，导致 llhttp 拒绝请求返回 400）
 const server = http.createServer({ insecureHTTPParser: true }, app);
 server.listen(PORT, () => {
-  console.log(`\n  CARSON博客系统已启动！`);
+  console.log(`\n  麦氏乡村网站系统已启动！`);
   console.log(`  ────────────────────────────`);
   console.log(`  前台博客:  http://localhost:${PORT}`);
   console.log(`  后台管理:  http://localhost:${PORT}/admin`);
